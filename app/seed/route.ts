@@ -2,9 +2,9 @@ import bcrypt from 'bcrypt';
 import { invoices, customers, revenue, users } from '../lib/placeholder-data';
 import { getCmsDatabase } from '@/app/lib/cms-db';
 
-const sql = getCmsDatabase();
+type SeedSql = ReturnType<typeof getCmsDatabase>;
 
-async function seedUsers() {
+async function seedUsers(sql: SeedSql) {
   await sql`CREATE EXTENSION IF NOT EXISTS "uuid-ossp"`;
   await sql`
     CREATE TABLE IF NOT EXISTS users (
@@ -29,7 +29,7 @@ async function seedUsers() {
   return insertedUsers;
 }
 
-async function seedInvoices() {
+async function seedInvoices(sql: SeedSql) {
   await sql`CREATE EXTENSION IF NOT EXISTS "uuid-ossp"`;
 
   await sql`
@@ -55,7 +55,7 @@ async function seedInvoices() {
   return insertedInvoices;
 }
 
-async function seedCustomers() {
+async function seedCustomers(sql: SeedSql) {
   await sql`CREATE EXTENSION IF NOT EXISTS "uuid-ossp"`;
 
   await sql`
@@ -80,7 +80,7 @@ async function seedCustomers() {
   return insertedCustomers;
 }
 
-async function seedRevenue() {
+async function seedRevenue(sql: SeedSql) {
   await sql`
     CREATE TABLE IF NOT EXISTS revenue (
       month VARCHAR(4) NOT NULL UNIQUE,
@@ -105,12 +105,14 @@ export async function GET() {
   if (process.env.NODE_ENV === 'production') {
     return Response.json({ error: 'Not found.' }, { status: 404 });
   }
+
   try {
-    const result = await sql.begin((sql) => [
-      seedUsers(),
-      seedCustomers(),
-      seedInvoices(),
-      seedRevenue(),
+    const sql = getCmsDatabase();
+    await sql.begin((transaction) => [
+      seedUsers(transaction),
+      seedCustomers(transaction),
+      seedInvoices(transaction),
+      seedRevenue(transaction),
     ]);
 
     return Response.json({ message: 'Database seeded successfully' });
